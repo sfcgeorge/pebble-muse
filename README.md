@@ -23,10 +23,14 @@ the same way a Wi-Fi gadget does after pairing.
 
 One `.pbw` bundle containing both parts:
 
-- **Watchapp (the primary build, Gabbro / Pebble Round 2):** press to dictate, show
-  a short status while waiting, then show Muse's reply as scrollable text. No
-  speaker, so text only. Long replies are chunked for AppMessage transport and
-  reassembled on the watch.
+- **Watchapp (the primary build, written in C):** press to dictate, show a short
+  status while waiting, then show Muse's reply as scrollable text. No speaker, so
+  text only. Long replies are chunked for AppMessage transport and reassembled on
+  the watch. C rather than Alloy (on-watch JavaScript) for the best experience:
+  smaller binary and memory footprint, instant launch, native button paging, and
+  support for older Pebbles as well as the Round 2 — every platform with a
+  microphone (Basalt, Chalk, Diorite, Emery, Flint, Gabbro). Aplite (original /
+  Steel) has no microphone; whether it gets a read-only mode is an open question.
 - **PebbleKit JS (phone):** receives the transcription, holds the Noise chat session
   to the Muse VM (send + subscribe for the reply), and passes reply text back to
   the watch.
@@ -65,14 +69,20 @@ and the watchapp just works.
 
 ## Verified platform facts
 
-- Dictation is supported on Gabbro (Pebble Round 2) and needs a connected phone
-  with internet: https://developer.repebble.com/guides/alloy/dictation/
-- The Alloy `Dictation` class drives the system dictation UI and delivers the
-  transcription via `onReadable` / `this.read()`, with `onError(status)` for
-  failures.
-- Watch ↔ phone messaging uses the Alloy `Message` class plus PebbleKit JS in
+- The C Dictation API (`dictation_session_create` / `dictation_session_start`)
+  drives the system dictation UI on every platform with a microphone and needs a
+  connected phone with internet. Guard with `PBL_MICROPHONE` for platforms
+  without one: https://developer.rebble.io/guides/events-and-services/dictation/
+- Scrollable reply text is a built-in pattern: a `TextLayer` inside a
+  `ScrollLayer`, content size from `text_layer_get_content_size()`, paging enabled
+  so each button press moves a screenful. On round watches,
+  `text_layer_enable_screen_text_flow_and_paging()` flows text around the display
+  curve and avoids partially clipped lines at page breaks:
+  https://developer.rebble.io/guides/user-interfaces/round-app-ui/
+- Watch ↔ phone messaging uses AppMessage from C plus PebbleKit JS in
   `src/pkjs/index.js`; message keys are declared in `package.json` and must match
-  on both sides: https://developer.repebble.com/guides/alloy/app-messages/
+  on both sides. Reply buffers must be capped per platform (Aplite's total app
+  memory is ~24 KB, Basalt-era 64 KB, Emery/Gabbro up to 128 KB).
 - PebbleKit JS has internet access via `XMLHttpRequest` and WebSocket, and can
   invoke actions on a plugin bundled in the same `.pbw`:
   https://developer.repebble.com/guides/plugins/preview/
@@ -86,14 +96,13 @@ and the watchapp just works.
 
 ## Open questions
 
-1. Alloy JavaScript or classic C for the watch side? Alloy looks quicker for a
-   first version.
-2. Reply length policy: full text chunked, or ask Muse for a watch-length answer
+1. Reply length policy: full text chunked, or ask Muse for a watch-length answer
    (the gadget protocol has a wearable device hint for short replies)?
-3. Conversation continuity: one-shot prompts, main chat, or a dedicated side chat?
-4. Pairing import UX: can the plugin settings page scan a QR code, or is
+2. Conversation continuity: one-shot prompts, main chat, or a dedicated side chat?
+3. Pairing import UX: can the plugin settings page scan a QR code, or is
    paste-the-JSON the reliable route?
-5. Windows pairing without a published-source helper.
+4. Windows pairing without a published-source helper.
+5. Aplite (no microphone): exclude it, or a read-only / preset-prompt mode?
 
 ## Milestones
 
