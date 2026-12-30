@@ -31,13 +31,34 @@ One `.pbw` bundle containing both parts:
   support for older Pebbles as well as the Round 2 — every platform with a
   microphone (Basalt, Chalk, Diorite, Emery, Flint, Gabbro). Aplite (original /
   Steel) has no microphone; whether it gets a read-only mode is an open question.
-- **PebbleKit JS (phone):** receives the transcription, holds the Noise chat session
+- **PebbleKit JS (phone):** receives the sent draft, holds the Noise chat session
   to the Muse VM (send + subscribe for the reply), and passes reply text back to
   the watch.
 - **Plugin (phone, same bundle):** exists for secure storage. It holds the pairing
   bundle in `Pebble.secureStorage`, refreshes the device tokens over HTTPS when
   due, looks up the VM, and hands PKJS only a short-lived VM session token. The
   long-lived refresh token never reaches PKJS or the watch.
+
+## Compose UI
+
+Pebble dictation records at most 15 seconds at a time, which is tight for a whole
+message, so composing is chunked instead of one-shot. There is no dictation
+confirmation screen; the draft itself is the review surface:
+
+- The draft text fills the screen, with an action bar down the right edge whose
+  three icons align with the Up / Select / Down buttons. On touch watches the same
+  icons are tap targets — one layout, two ways to press it.
+- **Select (microphone):** dictate a chunk (confirmation disabled); the transcript
+  appends to the draft and the view auto-scrolls to it. Pause and think between
+  chunks for as long as needed — no clock runs.
+- **Up (undo):** removes the latest chunk. Press repeatedly to walk back to empty;
+  there is no separate clear. The draft is one buffer plus a stack of chunk start
+  offsets, so undo is a truncation.
+- **Down (paper plane):** send the draft; inert while it is empty.
+- **Back:** leave, keeping the draft; it is persisted so an accidental exit or the
+  app being offloaded does not lose a half-composed message.
+- Draft scrolling: auto-scroll on append; swipe/pan on touch watches. The reply
+  screen is separate, where Up/Down page through the reply as usual.
 
 ## Pairing: getting your token
 
@@ -73,6 +94,15 @@ and the watchapp just works.
   drives the system dictation UI on every platform with a microphone and needs a
   connected phone with internet. Guard with `PBL_MICROPHONE` for platforms
   without one: https://developer.rebble.io/guides/events-and-services/dictation/
+  The firmware records at most 15 seconds per dictation and gives the phone
+  15 seconds from the end of the recording to return the transcript (the
+  6-second figure in Pebble's help centre is legacy copy). The transcription
+  buffer size is chosen by the app and truncates longer text; 1 KB is far more
+  than 15 seconds of speech.
+- The action bar (`ActionBarLayer`) puts three icons down the right edge aligned
+  with Up / Select / Down. Touch watches add tap/pan/swipe recognizers in the C
+  SDK, gated with `PBL_TOUCH`:
+  https://developer.repebble.com/guides/events-and-services/touch/
 - Scrollable reply text is a built-in pattern: a `TextLayer` inside a
   `ScrollLayer`, content size from `text_layer_get_content_size()`, paging enabled
   so each button press moves a screenful. On round watches,
@@ -106,9 +136,10 @@ and the watchapp just works.
 
 ## Milestones
 
-1. Dictate on the Round 2 → transcription on the watch → PKJS echoes it back →
-   echoed text renders scrollably. Proves dictation, both message directions, and
-   round-screen text layout.
+1. Compose UI on the Round 2: dictate chunks into a draft (append, undo, send) →
+   PKJS echoes the sent draft back → echoed text renders scrollably. Proves
+   dictation, the compose interactions, both message directions, and round-screen
+   text layout.
 2. Plugin imports a pairing bundle into secure storage, refreshes tokens, and
    returns a VM session token to PKJS.
 3. PKJS opens the Noise session, sends a dictated message, subscribes for the
