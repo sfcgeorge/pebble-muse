@@ -82,10 +82,12 @@ compose and history — toggled by Select/Back.
 - After sending, the sent message shows with a thin indeterminate loading bar
   while waiting; the reply then becomes the new latest message.
 - Empty state (no messages yet): a placeholder with our own small animated pixel
-  avatar. Meta's Jollybot avatar is not covered by the gadget SDK's Apache
-  license, so it cannot be reused in this open project; a few hand-drawn frames
-  (blink/bounce) animated only while the placeholder or waiting state is visible
-  keeps it light.
+  avatar — generic style, Jollybot-inspired in spirit (pixel character, blink /
+  bounce) without copying any files or the exact look, and nodding to Pebble's
+  boxy rounded-rect branding: e.g. a rounded-rect pebble body with dot eyes.
+  Meta's Jollybot avatar is not covered by the gadget SDK's Apache license, so it
+  cannot be reused in this open project; a few hand-drawn frames animated only
+  while the placeholder or waiting state is visible keeps it light.
 
 ## Pairing: getting your token
 
