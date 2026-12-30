@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.pbi binary
+*.pdc binary
+*.pdcs binary
+*.pbw binary
+*.ttf binary
+*.otf binary
