@@ -57,8 +57,35 @@ confirmation screen; the draft itself is the review surface:
 - **Down (paper plane):** send the draft; inert while it is empty.
 - **Back:** leave, keeping the draft; it is persisted so an accidental exit or the
   app being offloaded does not lose a half-composed message.
-- Draft scrolling: auto-scroll on append; swipe/pan on touch watches. The reply
-  screen is separate, where Up/Down page through the reply as usual.
+- Draft scrolling: auto-scroll on append; swipe/pan on touch watches.
+
+## History UI
+
+Backing out of compose lands in the message history: both sent messages and Muse
+replies, only what was sent/received on the watch. The app has two screens —
+compose and history — toggled by Select/Back.
+
+- Each message gets its own full-screen scroll area. Up/Down page within the
+  message; one more press at the top crosses to the bottom of the previous
+  message, and at the bottom to the top of the next, so text flows continuously
+  in both directions. Swipe up/down does the same on touch watches. A small
+  position indicator (e.g. 3/12) and a vibration tick on crossing a boundary
+  keep orientation.
+- Sender colours: user messages on a blue background with white text (grey on
+  greyscale watches, inverted white-on-black on black-and-white models); Muse
+  replies black text on white for maximum clarity.
+- History is in-memory only and capped (message count and total text, sized per
+  platform) to avoid running out of memory; oldest messages are evicted whole.
+  Nothing is persisted or loaded from the phone — reopening the app after it has
+  been closed/evicted starts with a blank chat. The unsent draft is the one
+  exception: it persists.
+- After sending, the sent message shows with a thin indeterminate loading bar
+  while waiting; the reply then becomes the new latest message.
+- Empty state (no messages yet): a placeholder with our own small animated pixel
+  avatar. Meta's Jollybot avatar is not covered by the gadget SDK's Apache
+  license, so it cannot be reused in this open project; a few hand-drawn frames
+  (blink/bounce) animated only while the placeholder or waiting state is visible
+  keeps it light.
 
 ## Pairing: getting your token
 
@@ -136,10 +163,11 @@ and the watchapp just works.
 
 ## Milestones
 
-1. Compose UI on the Round 2: dictate chunks into a draft (append, undo, send) →
-   PKJS echoes the sent draft back → echoed text renders scrollably. Proves
-   dictation, the compose interactions, both message directions, and round-screen
-   text layout.
+1. Compose + history UI on the Round 2: dictate chunks into a draft (append,
+   undo, send) → PKJS echoes the sent draft back as a reply → both messages in
+   the history, each full-screen scrollable with boundary crossing. Proves
+   dictation, the compose/history interactions, both message directions, and
+   round-screen text layout.
 2. Plugin imports a pairing bundle into secure storage, refreshes tokens, and
    returns a VM session token to PKJS.
 3. PKJS opens the Noise session, sends a dictated message, subscribes for the
